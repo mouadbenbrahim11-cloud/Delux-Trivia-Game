@@ -1,0 +1,203 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>The Trivia Vault — Standalone Edition</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400;0,700;0,900;1,400&family=DM+Sans:wght@300;400;500;700&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --vault-bg: #070b12;
+            --vault-bg-2: #0c1220;
+            --vault-bg-3: #111828;
+            --vault-gold: #c9860a;
+            --vault-gold-light: #e8a020;
+            --vault-cream: #f0e8d8;
+            --vault-cream-muted: #8a7a62;
+        }
+        body {
+            background-color: var(--vault-bg);
+            color: var(--vault-cream);
+            font-family: 'DM Sans', sans-serif;
+            overflow: hidden;
+            height: 100vh;
+            margin: 0;
+        }
+        .serif { font-family: 'Playfair Display', serif; }
+        .mono { font-family: 'DM Mono', monospace; }
+        
+        .slide {
+            display: none;
+            height: 100vh;
+            width: 100vw;
+            padding: 4rem;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            text-align: center;
+            animation: fadeIn 0.5s ease-out;
+        }
+        .slide.active { display: flex; }
+        
+        @keyframes fadeIn {
+            from { opacity: 0; transform: scale(0.95); }
+            to { opacity: 1; transform: scale(1); }
+        }
+
+        .btn-gold {
+            background-color: var(--vault-gold);
+            color: #080c14;
+            padding: 1rem 2.5rem;
+            border-radius: 9999px;
+            font-weight: 800;
+            text-transform: uppercase;
+            letter-spacing: 0.1em;
+            transition: all 0.2s;
+            cursor: pointer;
+        }
+        .btn-gold:hover { background-color: var(--vault-gold-light); transform: scale(1.05); }
+        
+        .answer-box {
+            display: none;
+            background: rgba(201, 134, 10, 0.1);
+            border: 2px solid var(--vault-gold);
+            padding: 2rem;
+            border-radius: 2rem;
+            margin-top: 2rem;
+            width: 100%;
+            max-width: 800px;
+        }
+        .answer-box.visible { display: block; }
+    </style>
+</head>
+<body>
+
+    <div id="game-container"></div>
+
+    <footer style="position: fixed; bottom: 0; width: 100%; padding: 1rem 2rem; background: rgba(12, 18, 32, 0.8); backdrop-blur: sm; display: flex; justify-content: space-between; font-family: 'DM Mono'; font-size: 10px; color: var(--vault-cream-muted); text-transform: uppercase; letter-spacing: 0.2em;">
+        <div id="footer-round">Loading...</div>
+        <div>SPACE to advance · ← back</div>
+    </footer>
+
+    <script>
+        const rounds = [{"num":1,"name":"The Vault Opener","type":"standard","typeLabel":"Warm-Up Round","desc":"8 easy-to-medium questions to settle nerves and get teams talking. Build early momentum.","mechanic":"1 point per correct answer — teams write answers, reveal simultaneously","hostNote":"Keep energy high. Use phrases like 'easy points on the board!' and 'no excuses for missing this one!' to build confidence before harder rounds.","points":1,"questions":[{"q":"What is the world's largest ocean?","a":"The Pacific Ocean"},{"q":"How many bones are in the adult human body?","a":"206"},{"q":"What currency is used in Japan?","a":"Yen"},{"q":"In what year did World War II end?","a":"1945"},{"q":"What is the chemical symbol for gold?","a":"Au"},{"q":"How many strings does a standard guitar have?","a":"6"},{"q":"What is the capital of Australia?","a":"Canberra (not Sydney!)"},{"q":"Who painted the Mona Lisa?","a":"Leonardo da Vinci"}]},{"num":2,"name":"Face the Vault","type":"picture","typeLabel":"Picture Round","desc":"Teams identify what's being described from a visual clue. No phones — pure memory!","mechanic":"1pt per correct answer. Bonus +2 if a team gets all 8 correct","hostNote":"Read each description slowly and dramatically. Pause for effect. Teams write on scorecards. Reveal all answers together for maximum drama.","points":1,"questions":[{"q":"A woman with a mysterious half-smile, painted in the early 16th century, now displayed behind bulletproof glass in the Louvre, Paris.","a":"The Mona Lisa (by Leonardo da Vinci)"},{"q":"Five interlocking rings in five colours — blue, yellow, black, green, and red — on a white background. Seen every four years.","a":"The Olympic Rings"},{"q":"A large red steel suspension bridge spanning a bay, opened in 1937, now the most photographed structure in the United States.","a":"The Golden Gate Bridge, San Francisco"},{"q":"An iron lattice tower, 330 metres tall, built in 1889 as a temporary exhibit. Now the most visited paid monument in the world.","a":"The Eiffel Tower, Paris"},{"q":"A silver apple with a single leaf at the top and one clean bite taken from the right side. Found on the back of a phone or laptop.","a":"The Apple Inc. logo"},{"q":"Two golden arches forming the shape of the letter M, set against a red background. Visible on every continent.","a":"The McDonald's logo (the Golden Arches)"},{"q":"Four US presidents — Washington, Jefferson, Roosevelt, and Lincoln — carved directly into a granite mountain in South Dakota.","a":"Mount Rushmore"},{"q":"A massive limestone creature with a human head and a lion's body, 73 metres long, sitting in the Egyptian desert near Giza.","a":"The Great Sphinx of Giza"}]},{"num":3,"name":"The First Vault Drop","type":"envelope","typeLabel":"Mystery Envelope #1","desc":"The first mystery envelope of the night. Nobody knows what's inside — until now.","mechanic":"Host opens the envelope to reveal tonight's Wild Category","hostNote":"Build anticipation before opening. Say: 'It is time. Round 3. The Vault gives up its first secret.' Let the silence hang. THEN open the envelope.","envelopeIndex":0},{"num":4,"name":"Timeline Takedown","type":"timeline","typeLabel":"Which Came First?","desc":"Teams must correctly order pairs of events, and bet 1–3 points on each answer. Wrong bet = lose those points.","mechanic":"Wager 1–3 points per pair before the reveal. Correct = win your wager. Wrong = lose your wager.","hostNote":"Give teams 20 seconds to discuss and wager BEFORE revealing. The stakes create genuine tension. Watch for the moment teams realise they bet wrong.","points":"wager","questions":[{"a":"Facebook (2004)","b":"The iPhone launch (2007)","answer":"Facebook came first","year":"Facebook: 2004 · iPhone: June 2007"},{"a":"Amazon founded (1994)","b":"Google founded (1998)","answer":"Amazon came first","year":"Amazon: July 1994 · Google: September 1998"},{"a":"The Moon Landing (July 1969)","b":"Woodstock Festival (August 1969)","answer":"Moon Landing came first","year":"Moon Landing: July 20, 1969 · Woodstock: August 15–18, 1969"},{"a":"Instagram launch (Oct 2010)","b":"iPad first release (April 2010)","answer":"iPad came first","year":"iPad: April 2010 · Instagram: October 2010"},{"a":"The first iPhone (2007)","b":"The first Android phone (2008)","answer":"iPhone came first","year":"iPhone: June 2007 · HTC Dream (Android): Oct 2008"},{"a":"First Harry Potter book published (1997)","b":"Titanic film released (1997)","answer":"Harry Potter book came first","year":"HP & the Philosopher's Stone: June 1997 · Titanic: December 1997"}]},{"num":5,"name":"60-Second Sprint","type":"rapidfire","typeLabel":"Rapid Fire Round","desc":"One player per team faces 60 seconds of rapid-fire questions alone. No team help.","mechanic":"Sprinter scores 1pt per correct answer. If they miss, any other team that buzzes in correctly earns 1pt.","hostNote":"Set a 60-second timer. Go fast — the pace is the whole point. Keep your voice energetic. The sprinter is under real pressure.","points":1,"questions":[{"q":"What colour is a fire truck?","a":"Red"},{"q":"How many days in a leap year?","a":"366"},{"q":"What animal is on the WWF logo?","a":"A giant panda"},{"q":"Who is Mickey Mouse's girlfriend?","a":"Minnie Mouse"},{"q":"How many letters in the English alphabet?","a":"26"},{"q":"What is the fastest land animal?","a":"Cheetah"},{"q":"What planet is known as the Red Planet?","a":"Mars"},{"q":"How many cents in a dollar?","a":"100"},{"q":"What is the tallest mountain in the world?","a":"Mount Everest"},{"q":"What colour are emeralds?","a":"Green"},{"q":"How many players in a soccer team?","a":"11"},{"q":"What fruit are raisins made from?","a":"Grapes"},{"q":"What is the capital of Canada?","a":"Ottawa"},{"q":"How many hours in a day?","a":"24"},{"q":"What animal says 'oink'?","a":"A pig"}]},{"num":6,"name":"Bluff or Truth","type":"bluff","typeLabel":"The Deceiver's Round","desc":"8 'Did You Know?' statements. Half are real. Half are beautiful lies. Teams vote: Truth or Bluff?","mechanic":"1pt per correct verdict. Host reads the proof line after each reveal for maximum reaction.","hostNote":"Deliver each statement with equal confidence — never hint which are bluffs.","points":1,"questions":[{"s":"Honey never expires — archaeologists have found 3,000-year-old honey in Egyptian tombs that was still edible.","verdict":"truth","proof":"True. The low moisture content and acidic pH make honey essentially self-preserving indefinitely."},{"s":"A group of flamingos is officially called a 'flamboyance.'","verdict":"truth","proof":"True. A flamboyance of flamingos. Also accepted: a stand, or a colony."},{"s":"The Great Wall of China is clearly visible from space with the naked eye.","verdict":"bluff","proof":"Bluff! Multiple astronauts have confirmed it's too narrow to see with the naked eye from orbit."},{"s":"Humans share approximately 60% of their DNA with bananas.","verdict":"truth","proof":"True. Around 60%. We share basic biological machinery with all life on Earth."},{"s":"Sharks are the only animals that can never develop cancer.","verdict":"bluff","proof":"Bluff! Sharks CAN get cancer. This was a myth spread to sell shark cartilage supplements."},{"s":"A day on Venus is actually longer than a year on Venus.","verdict":"truth","proof":"True. Venus rotates so slowly that its day (243 Earth days) is longer than its year around the Sun (225 Earth days)."},{"s":"Cleopatra lived closer in time to the Moon Landing than to the construction of the Great Pyramid.","verdict":"truth","proof":"True. Great Pyramid ~2560 BC. Cleopatra ~30 BC. Cleopatra to Moon Landing ~2,000 years."},{"s":"The unicorn is the national animal of Scotland.","verdict":"truth","proof":"True. Scotland's national animal has been the unicorn since the 12th century."}]},{"num":7,"name":"The Score Scrambler","type":"envelope","typeLabel":"Mystery Envelope #2","desc":"The second mystery envelope. A Power Play card that could completely change the standings.","mechanic":"Host opens and reads the power play card — effect takes place immediately","hostNote":"Before opening, survey the current scores dramatically. Maximum tension.","envelopeIndex":1},{"num":8,"name":"Categories Showdown","type":"categories","typeLabel":"Strategy Round","desc":"Teams take turns selecting a category and difficulty. First team to reach 12pts wins the round!","mechanic":"Easy = 1pt · Medium = 2pts · Hard = 3pts. Teams race to 12. Wrong answers score nothing.","hostNote":"Keep track of the race to 12 on the leaderboard. Announce when teams get close.","categories":[{"name":"History","icon":"📜","q":[{"d":"Easy","q":"In what year did the Berlin Wall fall?","a":"1989"},{"d":"Medium","q":"Which empire was ruled by Genghis Khan?","a":"The Mongol Empire"},{"d":"Hard","q":"What year did the French Revolution begin?","a":"1789"}]},{"name":"Science","icon":"🔬","q":[{"d":"Easy","q":"What gas do plants absorb from the air during photosynthesis?","a":"Carbon dioxide (CO₂)"},{"d":"Medium","q":"What is the approximate speed of light in km per second?","a":"300,000 km/s"},{"d":"Hard","q":"What element has the atomic number 79?","a":"Gold (Au)"}]},{"name":"Pop Culture","icon":"🌟","q":[{"d":"Easy","q":"Which actor plays Iron Man in the Marvel Cinematic Universe?","a":"Robert Downey Jr."},{"d":"Medium","q":"In what year did the TV show Friends first air?","a":"1994"},{"d":"Hard","q":"What is the real birth name of Lady Gaga?","a":"Stefani Joanne Angelina Germanotta"}]},{"name":"Geography","icon":"🌍","q":[{"d":"Easy","q":"What is the longest river in the world?","a":"The Nile"},{"d":"Medium","q":"What is the capital city of New Zealand?","a":"Wellington"},{"d":"Hard","q":"What is the smallest country in the world by land area?","a":"Vatican City"}]}]},{"num":9,"name":"All Eyes on You","type":"hotseat","typeLabel":"Hot Seat Challenge","desc":"Each team sends one player to the Hot Seat. No team help allowed.","mechanic":"2pts per correct solo answer. Lifeline costs 2pts from the team bank — use wisely.","hostNote":"Make the Hot Seat player feel the pressure. Ask them to stand up.","points":2,"questions":[{"q":"What is 15% of 200?","a":"30"},{"q":"Name all seven colours of the rainbow in order.","a":"Red, Orange, Yellow, Green, Blue, Indigo, Violet"},{"q":"What is the world's tallest building, as of 2024?","a":"The Burj Khalifa in Dubai"},{"q":"Who wrote the novel 'To Kill a Mockingbird'?","a":"Harper Lee"},{"q":"What does the abbreviation 'HTTP' stand for?","a":"HyperText Transfer Protocol"},{"q":"How many planets are in our solar system?","a":"8"},{"q":"What is the chemical formula for water?","a":"H₂O"},{"q":"Which Shakespeare play features the characters Othello, Iago, and Desdemona?","a":"Othello"}]},{"num":10,"name":"The Category Crash","type":"envelope","typeLabel":"Mystery Envelope #3","desc":"The third mystery envelope reveals a restriction that applies for the remainder of the round.","mechanic":"The Forbidden Zone — a rule that makes every subsequent answer harder","hostNote":"After revealing, enforce the rule strictly. Penalise violations immediately.","envelopeIndex":2},{"num":11,"name":"Name That Intro","type":"music","typeLabel":"Music Round","desc":"10 music trivia questions — artists, albums, years, and iconic moments.","mechanic":"1pt per correct answer. Double points if a team can also name the correct release year.","hostNote":"Read music clues with flair. Hum relevant melodies if you're brave.","points":1,"questions":[{"clue":"This 1975 single by a British rock band runs nearly 6 minutes and features an operatic mid-section.","what":"Artist & Song Title","a":"Queen — Bohemian Rhapsody"},{"clue":"This artist's second studio album, released in 2011, won Album of the Year at the Grammys.","what":"Artist Name","a":"Adele — 21"},{"clue":"This 1991 grunge anthem by a Seattle trio famously features the lyric 'Here we are now, entertain us.'","what":"Artist & Song Title","a":"Nirvana — Smells Like Teen Spirit"},{"clue":"This singer-songwriter is known as 'The Weeknd'. What is his legal birth name?","what":"Real Name","a":"Abel Makkonen Tesfaye"},{"clue":"This Swedish pop group, formed in 1972, had four members. Name all four members.","what":"All Four Members","a":"Agnetha Fältskog, Björn Ulvaeus, Benny Andersson, Anni-Frid Lyngstad (ABBA)"},{"clue":"What was the very first music video ever played on MTV?","what":"Song & Artist","a":"Video Killed the Radio Star — The Buggles"},{"clue":"This artist was born Reginald Kenneth Dwight in 1947.","what":"Stage Name","a":"Elton John"},{"clue":"This South Korean boy band debuted in 2013 and has 7 members.","what":"Group Name","a":"BTS"},{"clue":"Beyoncé currently holds the record for the most Grammy Awards. Roughly how many?","what":"Grammy Count","a":"32 (as of 2024)"},{"clue":"This genre of music was born in New York City in the 1970s, largely attributed to DJ Kool Herc.","what":"Music Genre","a":"Hip-hop"}]},{"num":12,"name":"The Lightning Vault Finale","type":"finale","typeLabel":"Final Round","desc":"The ultimate round. 10 questions worth 2pts each. Then the Vault Decider tiebreaker if needed.","mechanic":"2pts per correct answer. Tiebreaker: unlimited wager, one question.","hostNote":"Before starting: announce the current standings dramatically.","points":2,"questions":[{"q":"What is the most spoken first language in the world?","a":"Mandarin Chinese"},{"q":"How many bones are in the adult human hand?","a":"27"},{"q":"In what year was the Eiffel Tower opened?","a":"1889"},{"q":"Who wrote the seven-novel Harry Potter series?","a":"J.K. Rowling"},{"q":"What is the smallest continent by land area?","a":"Australia"},{"q":"Which planet currently holds the record for the most known moons?","a":"Saturn (146)"},{"q":"What is the official currency of Brazil?","a":"The Brazilian Real (BRL)"},{"q":"What is the freezing point of water in degrees Fahrenheit?","a":"32°F"},{"q":"In what South American country were the 2016 Summer Olympic Games held?","a":"Brazil"},{"q":"What is the name of the longest wall ever built by humans?","a":"The Great Wall of China"}],"tiebreaker":{"q":"Without conferring: how many steps are there in total in the Eiffel Tower to the top floor?","a":"1,665 steps"}}];
+        let currentRoundIdx = 0;
+        let currentQIdx = -1; // -1 means intro slide
+        let answerVisible = false;
+
+        const container = document.getElementById('game-container');
+        const footer = document.getElementById('footer-round');
+
+        function render() {
+            const round = rounds[currentRoundIdx];
+            container.innerHTML = '';
+            
+            if (currentQIdx === -1) {
+                // Render Intro Slide
+                container.innerHTML = `
+                    <div class="slide active">
+                        <div class="mono text-vault-gold text-sm tracking-[0.3em] mb-6">ROUND ${round.num}</div>
+                        <h1 class="serif text-6xl md:text-8xl font-black italic mb-8">${round.name}</h1>
+                        <p class="text-vault-cream-muted text-xl max-w-2xl font-light mb-12">${round.desc}</p>
+                        <div class="flex gap-4">
+                            <div class="p-6 bg-vault-bg-2 border border-vault-gold/20 rounded-xl text-left max-w-sm">
+                                <div class="text-vault-gold font-bold text-[10px] uppercase mb-2">Mechanic</div>
+                                <div class="text-sm italic">${round.mechanic}</div>
+                            </div>
+                        </div>
+                        <button class="btn-gold mt-12" onclick="next()">Begin Round</button>
+                    </div>
+                `;
+                footer.innerText = round.name + " · Intro";
+            } else {
+                // Render Question Slide
+                const q = round.questions[currentQIdx];
+                const content = round.type === 'music' ? q.clue : (q.q || q.s || 'Presentation Card');
+                const answer = q.a || q.answer || (q.verdict === 'truth' ? 'TRUE' : 'BLUFF');
+                
+                container.innerHTML = `
+                    <div class="slide active">
+                        <div class="flex justify-between w-full max-w-5xl mb-12">
+                            <div class="text-left">
+                                <div class="mono text-[10px] text-vault-cream-muted uppercase tracking-widest">${round.typeLabel}</div>
+                                <div class="text-sm font-bold uppercase tracking-widest">Question ${currentQIdx + 1} / ${round.questions.length}</div>
+                            </div>
+                        </div>
+                        
+                        <h2 class="serif text-4xl md:text-7xl font-bold leading-tight max-w-5xl">${content}</h2>
+                        
+                        <div id="answer-box" class="answer-box ${answerVisible ? 'visible' : ''}">
+                            <div class="mono text-vault-gold text-[10px] uppercase tracking-widest mb-2">The Result</div>
+                            <div class="serif text-4xl md:text-6xl font-black text-vault-gold-light">${answer}</div>
+                            ${q.proof ? `<div class="mt-6 text-lg italic text-vault-cream-muted italic underline decoration-vault-gold/20 decoration-2">"${q.proof}"</div>` : ''}
+                        </div>
+
+                        <div class="mt-12 flex gap-4">
+                            ${!answerVisible ? 
+                                `<button class="btn-gold" onclick="reveal()">Reveal Answer</button>` : 
+                                `<button class="btn-gold" onclick="next()">Next Slide</button>`
+                            }
+                        </div>
+                    </div>
+                `;
+                footer.innerText = round.name + " · Q" + (currentQIdx + 1);
+            }
+        }
+
+        function next() {
+            const round = rounds[currentRoundIdx];
+            if (currentQIdx === -1) {
+                if (round.type === 'envelope' || round.type === 'categories') {
+                   // Skip to next round if it has no question sub-slides in this export
+                   currentRoundIdx++;
+                   currentQIdx = -1;
+                } else {
+                   currentQIdx = 0;
+                }
+            } else {
+                if (currentQIdx < round.questions.length - 1) {
+                    currentQIdx++;
+                } else {
+                    if (currentRoundIdx < rounds.length - 1) {
+                        currentRoundIdx++;
+                        currentQIdx = -1;
+                    } else {
+                        alert("End of the Vault. Congratulations!");
+                        return;
+                    }
+                }
+            }
+            answerVisible = false;
+            render();
+        }
+
+        function back() {
+            if (currentQIdx > 0) {
+                currentQIdx--;
+            } else if (currentQIdx === 0) {
+                currentQIdx = -1;
+            } else if (currentRoundIdx > 0) {
+                currentRoundIdx--;
+                const prevRound = rounds[currentRoundIdx];
+                currentQIdx = (prevRound.questions ? prevRound.questions.length - 1 : -1);
+            }
+            answerVisible = false;
+            render();
+        }
+
+        function reveal() {
+            answerVisible = true;
+            render();
+        }
+
+        window.addEventListener('keydown', (e) => {
+            if (e.key === ' ' || e.key === 'ArrowRight') next();
+            if (e.key === 'ArrowLeft') back();
+            if (e.key === 'Enter') reveal();
+        });
+
+        render();
+    </script>
+</body>
+</html>
